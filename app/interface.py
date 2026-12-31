@@ -62,8 +62,6 @@ def main(page: ft.Page):
                     user = sign_up(email_input.value, password_input.value)
                 else:
                     user = log_in(email_input.value, password_input.value)
-                page.session.set("echo_user_id", user["id"])
-                page.session.set("echo_user_email", user["email"])
                 show_app(user)
             except ValueError as exc:
                 message.value = str(exc)
@@ -287,8 +285,6 @@ def main(page: ft.Page):
 
         def logout(e=None):
             persist_active()
-            page.session.set("echo_user_id", None)
-            page.session.set("echo_user_email", None)
             show_auth()
 
         def build_sidebar():
@@ -472,9 +468,7 @@ def main(page: ft.Page):
         refresh_history()
         render_messages()
 
-    existing_user_id = page.session.get("echo_user_id")
-    existing_email = page.session.get("echo_user_email")
-    if existing_user_id and existing_email:
-        show_app({"id": existing_user_id, "email": existing_email})
-    else:
-        show_auth()
+    # Flet 1.1.x Session does not expose dict-style get().
+    # Ask the user to sign in again after a page reload; the account data
+    # and conversations remain safely stored in the database.
+    show_auth()
