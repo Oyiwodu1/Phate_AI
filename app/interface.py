@@ -41,7 +41,7 @@ def render_messages(messages, messages_column):
     messages_column.update()
 
 
-def refresh_history(history_column, messages, active_chat_id, page):
+def refresh_history(history_column, messages, messages_column, active_chat_id, page):
     history_column.controls.clear()
     for conversation in get_conversations():
         history_column.controls.append(
@@ -59,7 +59,7 @@ def refresh_history(history_column, messages, active_chat_id, page):
                         icon_color="#D9C6B5",
                         tooltip="Delete conversation",
                         on_click=lambda e, cid=conversation["id"]: remove_chat(
-                            cid, messages, active_chat_id, history_column, page
+                            cid, messages, messages_column, active_chat_id, history_column, page
                         ),
                     ),
                 ],
@@ -85,10 +85,10 @@ def load_chat(conversation_id, messages, messages_column, active_chat_id, histor
     messages.extend(get_messages(conversation_id))
     active_chat_id[0] = conversation_id
     render_messages(messages, messages_column)
-    refresh_history(history_column, messages, active_chat_id, page)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
 
 
-def remove_chat(conversation_id, messages, active_chat_id, history_column, page):
+def remove_chat(conversation_id, messages, messages_column, active_chat_id, history_column, page):
     delete_conversation(conversation_id)
     if active_chat_id[0] == conversation_id:
         messages.clear()
