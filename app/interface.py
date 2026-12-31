@@ -1,7 +1,17 @@
-from services.assistant import get_response
 import flet as ft
 
-def display_user_message(message, messages_column):
+from services.assistant import get_response
+from services.storage import (
+    create_conversation,
+    delete_conversation,
+    get_conversations,
+    get_messages,
+    save_messages,
+)
+
+
+def display_message(message, role, messages_column):
+    is_user = role == "user"
     messages_column.controls.append(
         ft.Row(
             controls=[
@@ -10,246 +20,245 @@ def display_user_message(message, messages_column):
                         message,
                         color="#FFFFFF",
                         size=16,
-                        weight=ft.FontWeight.W_500
+                        selectable=True,
                     ),
-                    bgcolor="#51403A",
+                    bgcolor="#51403A" if is_user else "#6B352A",
                     padding=15,
                     border_radius=12,
+                    width=560,
                 )
             ],
-            alignment=ft.MainAxisAlignment.END,
-            expand=True
+            alignment=ft.MainAxisAlignment.END if is_user else ft.MainAxisAlignment.START,
+            expand=True,
         )
     )
+
+
+def render_messages(messages, messages_column):
+    messages_column.controls.clear()
+    for item in messages:
+        display_message(item["content"], item["role"], messages_column)
     messages_column.update()
 
 
-
-def send_message(e, message_input, messages, messages_column):
-    if message_input.value.strip():
-        messages.append(message_input.value)
-        display_user_message(message_input.value, messages_column)
-        message_input.value = "" 
-        message_input.update()
-        response = get_response(messages[-1])
-        messages.append(response)
-        echo_message(response, messages_column)
-
-
-def echo_message(message, messages_column):
-    messages_column.controls.append(
-        ft.Row(
-            controls=[
-                ft.Container(
-                    content=ft.Text(
-                        message,
-                        color="#FFFFFF",
-                        size=16
-                    ),
-                    bgcolor="#6B352A",
-                    padding=15,
-                    border_radius=12
-                )
-            ],
-            alignment=ft.MainAxisAlignment.START,
-            expand=True
-        )
-    )
-    messages_column.update()
-
-def update_history(chat_history, history_column, messages, messages_column, active_chat_index):
+def refresh_history(history_column, messages, messages_column, active_chat_id, page):
     history_column.controls.clear()
-
-    for index, conversation in enumerate(chat_history):
+    for conversation in get_conversations():
         history_column.controls.append(
-            ft.Button(
-                content=conversation["title"],
-                on_click=lambda e, index=index: load_chat(
-                    e, index, chat_history, messages, messages_column, active_chat_index
-                )
+            ft.Row(
+                controls=[
+                    ft.TextButton(
+                        text=conversation["title"][:24],
+                        expand=True,
+                        on_click=lambda e, cid=conversation["id"]: load_chat(
+                            cid, messages, messages_column, active_chat_id, history_column, page
+                        ),
+                    ),
+                    ft.IconButton(
+                        icon=ft.Icons.DELETE_OUTLINE,
+                        icon_color="#D9C6B5",
+                        tooltip="Delete conversation",
+                        on_click=lambda e, cid=conversation["id"]: remove_chat(
+                            cid, messages, messages_column, active_chat_id, history_column, page
+                        ),
+                    ),
+                ],
+                spacing=2,
             )
         )
-
     history_column.update()
-def new_chat(e, messages, chat_history, messages_column, history_column, active_chat_index, message_input):    
-    if messages:
-        if active_chat_index [0] is None:
-            chat_history.append({
-                "title": messages[0],
-                "messages": messages.copy()
-            })
-        else:
-            chat_history[active_chat_index[0]] = {
-                "title": messages[0],
-                "messages": messages.copy()
-            }
-    update_history(chat_history, history_column, messages, messages_column, active_chat_index)
-    active_chat_index[0] = None
-    messages.clear()
-    message_input.value = ""
-    message_input.update()
-    messages_column.controls.clear()
-    echo_message("Hello! I'm Echo. How can I help you?", messages_column)
 
-def load_chat(e, index, chat_history, messages, messages_column, active_chat_index):
-    if active_chat_index[0] is not None:
-        chat_history[active_chat_index[0]] = {
-        "title": messages[0],
-        "messages": messages.copy()
-        }
-    conversation = chat_history[index]
-    active_chat_index[0] = index
+
+def persist_active(messages, active_chat_id):
+    if messages:
+        title = next(
+            (item["content"].strip().replace("\n", " ")[:48] for item in messages if item["role"] == "user"),
+            "New conversation",
+        )
+        active_chat_id[0] = save_messages(active_chat_id[0], title, messages)
+
+
+def load_chat(conversation_id, messages, messages_column, active_chat_id, history_column, page):
+    if active_chat_id[0] != conversation_id:
+        persist_active(messages, active_chat_id)
     messages.clear()
-    messages.extend(conversation["messages"])
-    messages_column.controls.clear()
-    
-    for each_index, message in enumerate(messages):
-        if each_index % 2 == 0:
-            display_user_message(message, messages_column)
-        else:
-            echo_message(message, messages_column)
+    messages.extend(get_messages(conversation_id))
+    active_chat_id[0] = conversation_id
+    render_messages(messages, messages_column)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
+
+
+def remove_chat(conversation_id, messages, messages_column, active_chat_id, history_column, page):
+    delete_conversation(conversation_id)
+    if active_chat_id[0] == conversation_id:
+        messages.clear()
+        active_chat_id[0] = None
+        render_messages(
+            [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
+            messages_column,
+        )
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
+    page.update()
+
+
+async def send_message(
+    e, message_input, send_button, messages, messages_column,
+    active_chat_id, history_column, page
+):
+    prompt = (message_input.value or "").strip()
+    if not prompt:
+        return
+
+    messages.append({"role": "user", "content": prompt})
+    display_message(prompt, "user", messages_column)
+    message_input.value = ""
+    send_button.disabled = True
+    page.update()
+
+    try:
+        answer = await get_response(messages)
+    except Exception as exc:
+        answer = f"I couldn't complete that request. {exc}"
+
+    messages.append({"role": "assistant", "content": answer})
+    display_message(answer, "assistant", messages_column)
+    persist_active(messages, active_chat_id)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
+    send_button.disabled = False
+    message_input.focus()
+    page.update()
+
+
+def start_new_chat(messages, messages_column, active_chat_id, history_column, page):
+    persist_active(messages, active_chat_id)
+    messages.clear()
+    active_chat_id[0] = None
+    render_messages(
+        [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
+        messages_column,
+    )
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
 
 
 def main(page: ft.Page):
-    page.title = "Echo"
+    page.title = "Echo — Listen. Think. Assist."
     page.window.width = 1100
     page.window.height = 750
-
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#242323"
-    
+    page.padding = 18
+
+    messages = []
+    active_chat_id = [None]
+
+    history_column = ft.Column(controls=[], spacing=5, scroll=ft.ScrollMode.AUTO)
+    messages_column = ft.Column(
+        controls=[],
+        spacing=12,
+        scroll=ft.ScrollMode.AUTO,
+        auto_scroll=True,
+    )
+
     message_input = ft.TextField(
         hint_text="Message Echo...",
-        width=600,
+        expand=True,
         border_radius=15,
         bgcolor="#393432",
         hint_style=ft.TextStyle(color="#D9C6B5"),
-        text_style=ft.TextStyle(color="#F5EEE5")
+        text_style=ft.TextStyle(color="#F5EEE5"),
+        multiline=True,
+        min_lines=1,
+        max_lines=4,
+        on_submit=lambda e: send_message(
+            e, message_input, send_button, messages, messages_column,
+            active_chat_id, history_column, page
+        ),
     )
-
-
-    messages = []
-    chat_history = []
-    active_chat_index = [None]
-    history_column = ft.Column(
-        controls=[],
-        spacing=8
-    )
-    messages_column = ft.Column(
-        controls=[],
-        scroll=ft.ScrollMode.AUTO,
-        auto_scroll=True
-    )
-    chat_area = ft.Container(
-        content=messages_column,
-        width=700,
-        height=400,
-        bgcolor="#393432",
-        padding=15,
-        border_radius=20
+    send_button = ft.Button(
+        content="Send",
+        bgcolor="#FFF1A6",
+        color="#6B352A",
+        on_click=lambda e: send_message(
+            e, message_input, send_button, messages, messages_column,
+            active_chat_id, history_column, page
+        ),
     )
 
     sidebar = ft.Container(
-    content=ft.Column(
-        controls=[
-            ft.Text(
-                "Echo",
-                size=28,
-                weight=ft.FontWeight.BOLD,
-                color="#FFF1A6"
-            ),
+        content=ft.Column(
+            controls=[
+                ft.Text("Echo", size=28, weight=ft.FontWeight.BOLD, color="#FFF1A6"),
+                ft.Button(
+                    content="+ New Chat",
+                    bgcolor="#6B352A",
+                    color="#FFF1A6",
+                    on_click=lambda e: start_new_chat(
+                        messages, messages_column, active_chat_id,
+                        history_column, page
+                    ),
+                ),
+                ft.Text("WORKSPACE", color="#D9C6B5", size=12),
+                ft.Text("Chat History", color="#F5EEE5", weight=ft.FontWeight.BOLD),
+                history_column,
+                ft.Divider(color="#51403A"),
+                ft.Text("Projects", color="#D9C6B5"),
+                ft.Text("Tasks", color="#D9C6B5"),
+                ft.Text("Settings", color="#D9C6B5"),
+                ft.Container(expand=True),
+                ft.Text("Your conversations stay on this device.", size=11, color="#D9C6B5"),
+            ],
+            expand=True,
+            spacing=12,
+        ),
+        width=235,
+        bgcolor="#302723",
+        padding=18,
+        border_radius=15,
+    )
 
-            ft.Button(
-                content="+ New Chat",
-                bgcolor="#6B352A",
-                color="#FFF1A6",
-                on_click=lambda e: new_chat(e, messages, chat_history, messages_column, history_column, active_chat_index, message_input),
-            ),
-
-            ft.Text("WORKSPACE", color="#D9C6B5"),
-            ft.Text("Chat History", color="#F5EEE5"),
-            history_column,
-            ft.Text("Projects", color="#F5EEE5"),
-            ft.Text("Tasks", color="#F5EEE5"),
-
-            ft.Text("Settings", color="#F5EEE5")
-        ]
-    ),
-    width=220,
-    height=650,
-    bgcolor="#302723",
-    padding=20,
-    border_radius=15
+    chat_area = ft.Container(
+        content=messages_column,
+        expand=True,
+        bgcolor="#393432",
+        padding=18,
+        border_radius=20,
     )
 
     chat_interface = ft.Column(
         controls=[
             ft.Row(
                 controls=[
-                    ft.Icon(
-                        ft.Icons.GRAPHIC_EQ,
-                        color="#FFF1A6",
-                            size=36
-                    ),
-
-                    ft.Text(
-                        "Hello, I'm Echo.",
-                        size=40,
-                        weight=ft.FontWeight.BOLD,
-                        color="#F5EEE5"
-                    )
+                    ft.Icon(ft.Icons.GRAPHIC_EQ, color="#FFF1A6", size=34),
+                    ft.Text("Hello, I'm Echo.", size=34, weight=ft.FontWeight.BOLD, color="#F5EEE5"),
                 ],
-                alignment=ft.MainAxisAlignment.CENTER
+                alignment=ft.MainAxisAlignment.CENTER,
             ),
-            
-
-            
-      
-                ft.Text(
-                    "Listen.  Think.  Assist.",
-                    size=22,
-                    color="#FFF1A6"
-                ),
-                 
-                ft.Text(
-                    "Your intelligent companion, ready to help you think, create and get things done.",
-                    size=16,
-                    italic=True,
-                    color="#B8C0D9",
-                ),
-                    
-                chat_area,
-
-                ft.Row(
-                    controls=[
-                        message_input,
-                        ft.Button(
-                            content="Send",
-                            on_click=lambda e: send_message(e, message_input, messages, messages_column),
-                            bgcolor="#FFF1A6",
-                            color="#6B352A"
-                        )
-                    ],
-                    alignment=ft.MainAxisAlignment.CENTER
-                ),
+            ft.Text("Listen. Think. Assist.", size=20, color="#FFF1A6"),
+            ft.Text(
+                "Your intelligent companion, ready to help you think, create and get things done.",
+                size=14,
+                italic=True,
+                color="#D9C6B5",
+            ),
+            chat_area,
+            ft.Row(controls=[message_input, send_button], alignment=ft.MainAxisAlignment.CENTER),
         ],
-        spacing=18,
+        spacing=15,
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-        alignment=ft.MainAxisAlignment.CENTER,
-        expand=True
+        expand=True,
     )
 
     page.add(
         ft.Row(
-            controls=[
-                sidebar,
-                chat_interface
-            ],
-            expand=True
+            controls=[sidebar, chat_interface],
+            expand=True,
+            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
         )
     )
 
-    
-    echo_message("Hello! I'm Echo. How can I help you?", messages_column)
-
-        
+    # Restore saved conversations in the sidebar when Echo starts.
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
+    render_messages(
+        [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
+        messages_column,
+    )

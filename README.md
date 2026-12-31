@@ -2,43 +2,33 @@
 
 **Listen. Think. Assist.**
 
-Echo is a Python-based desktop assistant built with [Flet](https://flet.dev/). It provides a conversational interface where users can interact with an assistant and manage their chat history.
+Echo is a Python desktop assistant built with [Flet](https://flet.dev/) and powered by the OpenAI API. It is designed to be a warm, practical companion for thinking, learning, writing, and getting things done.
 
-The project is part of my journey into software development and artificial intelligence, with the long-term goal of evolving Echo into an intelligent assistant powered by a language model.
+## Current features
 
-## Features
+- **Real AI conversations:** Echo uses an OpenAI language model instead of hardcoded keyword responses.
+- **Conversation context:** Each request includes the messages in the active conversation so Echo can follow the discussion.
+- **Persistent chat history:** Conversations are stored locally in SQLite and remain available after restarting the app.
+- **Chat management:** Start a new conversation, switch between previous conversations, and delete conversations.
+- **Warm Intelligence interface:** A dark, warm-brown interface with cream and yellow accents.
 
-- **Conversational Interface:** A desktop chat interface for interacting with Echo.
-- **Chat History:** Keep conversations organized and switch between previous chats.
-- **New Conversations:** Start fresh conversations whenever needed.
-- **Dark Interface:** A warm, dark-themed user interface designed for a comfortable experience.
-
-## Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Core programming language |
-| Flet | Desktop user interface |
-| python-dotenv | Environment variable management |
-
-## Project Structure
+## Project structure
 
 ```text
 Phate_AI/
-│
-├── main.py
 ├── app/
 │   └── interface.py
-│
 ├── services/
-│   └── assistant.py
-│
-├── requirements.txt
+│   ├── assistant.py
+│   └── storage.py
+├── data/                 # Created automatically; local database is not committed
+├── .env.example
 ├── .gitignore
-└── README.md
+├── main.py
+└── requirements.txt
 ```
 
-## Getting Started
+## Setup
 
 ### 1. Clone the repository
 
@@ -47,58 +37,70 @@ git clone https://github.com/Oyiwodu1/Phate_AI.git
 cd Phate_AI
 ```
 
-### 2. Create a virtual environment
+### 2. Create and activate a virtual environment
 
-```bash
-python -m venv .venv
-```
-
-### 3. Activate the environment
-
-**Windows PowerShell:**
+**Windows PowerShell**
 
 ```powershell
+python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-**Linux/macOS:**
+**Linux/macOS**
 
 ```bash
+python -m venv .venv
 source .venv/bin/activate
 ```
 
-### 4. Install dependencies
+### 3. Install dependencies
 
 ```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 5. Run the application
+### 4. Configure your API key
+
+Copy `.env.example` to a new file named `.env` in the project root. Open `.env` and replace the placeholder with your own OpenAI API key:
+
+```env
+OPENAI_API_KEY=your_actual_api_key
+OPENAI_MODEL=gpt-4.1-mini
+```
+
+Keep the key private. The real `.env` file is ignored by Git and must never be committed, pushed, or pasted into chats. API usage is billed separately by OpenAI and is not included in a ChatGPT subscription.
+
+### 5. Run Echo
 
 ```bash
 python main.py
 ```
 
-## Development Roadmap
+## Data and privacy
 
-- [x] Build the initial desktop interface.
-- [x] Implement conversational interactions.
-- [x] Add chat history management.
-- [ ] Integrate a language model (LLM).
-- [ ] Develop more intelligent, context-aware responses.
-- [ ] Expand assistant capabilities.
+- Chat history is stored locally in `data/echo.db` using SQLite.
+- The database is created automatically the first time Echo runs.
+- Conversation messages are sent to the OpenAI API when you chat with Echo.
+- Your API key stays in your local `.env` file; it is not stored in the source code.
+- Deleting a conversation in the app removes it from the local database.
 
-## Project Vision
+## Roadmap
 
-Echo is an evolving project exploring the intersection of Python application development and artificial intelligence.
-
-The goal is to move beyond predefined, rule-based responses and develop an assistant capable of understanding and responding to natural language more intelligently.
+- [x] Build the desktop chat interface.
+- [x] Replace hardcoded replies with an OpenAI-powered assistant.
+- [x] Send conversation context with each request.
+- [x] Persist chat history locally.
+- [x] Add conversation switching and deletion.
+- [ ] Add dedicated Projects, Tasks, and Notes workspaces.
+- [ ] Add optional user-controlled long-term memory.
+- [ ] Add tests, packaging, and automated build checks.
 
 ## Developer
 
 **OWOICHO FAITH OYIWODU**
 
-Computer Science | Python Developer | Aspiring AI Engineer
+Computer Science Graduate | Python Developer | Aspiring AI Engineer
 
 ---
 
