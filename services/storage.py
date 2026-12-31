@@ -1,4 +1,4 @@
-"""SQLite storage for Echo conversations."""
+"""Database storage for Echo conversations (PostgreSQL in production, SQLite locally)."""
 
 import json
 import os
@@ -7,12 +7,23 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Render persistent disks can be mounted at /var/data. Locally, Echo uses ./data.
+DATABASE_URL = os.getenv("DATABASE_URL")
 DATA_DIR = Path(os.getenv("ECHO_DATA_DIR", Path(__file__).resolve().parents[1] / "data"))
 DATABASE_PATH = DATA_DIR / "echo.db"
 
+if DATABASE_URL:
+    import psycopg
+    from psycopg.rows import dict_row
+
+    SQL_PLACEHOLDER = "%s"
+else:
+    SQL_PLACEHOLDER = "?"
+
 
 def _connect():
+    if DATABASE_URL:
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
@@ -47,7 +58,7 @@ def get_messages(conversation_id):
     initialize_database()
     with _connect() as connection:
         row = connection.execute(
-            "SELECT messages_json FROM conversations WHERE id = ?",
+            f"SELECT messages_json FROM conversations WHERE id = {SQL_PLACEHOLDER}",
             (conversation_id,),
         ).fetchone()
     return json.loads(row["messages_json"]) if row else []
@@ -61,9 +72,9 @@ def save_messages(conversation_id, title, messages):
 
     with _connect() as connection:
         connection.execute(
-            """
+            f"""
             INSERT INTO conversations (id, title, messages_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?)
+            VALUES ({SQL_PLACEHOLDER}, {SQL_PLACEHOLDER}, {SQL_PLACEHOLDER}, {SQL_PLACEHOLDER}, {SQL_PLACEHOLDER})
             ON CONFLICT(id) DO UPDATE SET
                 title = excluded.title,
                 messages_json = excluded.messages_json,
@@ -77,7 +88,10 @@ def save_messages(conversation_id, title, messages):
 def delete_conversation(conversation_id):
     initialize_database()
     with _connect() as connection:
-        connection.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
+        connection.execute(
+            f"DELETE FROM conversations WHERE id = {SQL_PLACEHOLDER}",
+            (conversation_id,),
+        )
 
 
 initialize_database()
