@@ -316,10 +316,12 @@ def main(page: ft.Page):
         page.update()
 
     page.on_resized = update_layout
+
+    # Mount the interface before updating child controls.
+    update_layout()
     refresh_history(history_column, messages, messages_column, active_chat_id, page)
     render_messages(
         [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
         messages_column,
         page,
     )
-    update_layout()
