@@ -467,9 +467,10 @@ def main(page: ft.Page):
 
         page.on_resized = render_layout
         messages.append({"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"})
+        # Mount the page before updating nested controls.
+        render_layout()
         refresh_history()
         render_messages()
-        render_layout()
 
     existing_user_id = page.session.get("echo_user_id")
     existing_email = page.session.get("echo_user_email")
