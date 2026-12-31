@@ -49,7 +49,7 @@ def refresh_history(history_column, messages, messages_column, active_chat_id, p
             ft.Row(
                 controls=[
                     ft.TextButton(
-                        text=conversation["title"][:24],
+                        content=conversation["title"][:24],
                         expand=True,
                         on_click=lambda e, cid=conversation["id"]: load_chat(
                             cid, messages, messages_column, active_chat_id, history_column, page
