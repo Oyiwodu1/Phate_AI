@@ -13,7 +13,7 @@ _EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 def _hash_password(password, salt=None):
     salt = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 310_000)
-    return f"\u007b salt \u007d$\u007b digest.hex() \u007d"
+    return salt + "$" + digest.hex()
 
 
 def _verify_password(password, stored_hash):
