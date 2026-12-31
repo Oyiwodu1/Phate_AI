@@ -233,7 +233,7 @@ def main(page: ft.Page):
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         ),
-        padding=ft.padding.only(left=8, right=8, top=4, bottom=4),
+        padding=ft.Padding(left=8, right=8, top=4, bottom=4),
     )
 
     chat_area = ft.Container(
@@ -296,7 +296,7 @@ def main(page: ft.Page):
                     spacing=4,
                 ),
                 height=112,
-                padding=ft.padding.only(left=8, right=8, bottom=4),
+                padding=ft.Padding(left=8, right=8, bottom=4),
             )
             page.add(
                 ft.Column(
