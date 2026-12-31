@@ -250,6 +250,15 @@ def main(page: ft.Page):
                 controls=[
                     ft.Icon(ft.Icons.GRAPHIC_EQ, color="#FFF1A6", size=30),
                     ft.Text("Hello, I'm Echo.", size=28, weight=ft.FontWeight.BOLD, color="#F5EEE5"),
+                    ft.IconButton(
+                        icon=ft.Icons.ADD,
+                        tooltip="New chat",
+                        icon_color="#FFF1A6",
+                        on_click=lambda e: start_new_chat(
+                            messages, messages_column, active_chat_id,
+                            history_column, page
+                        ),
+                    ),
                 ],
                 alignment=ft.MainAxisAlignment.CENTER,
                 wrap=True,
