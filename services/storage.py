@@ -65,16 +65,11 @@ def create_user(email, password_hash):
     user_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     with _connect() as connection:
-        existing_users = connection.execute("SELECT COUNT(*) AS total FROM users").fetchone()["total"]
         connection.execute(
             f"INSERT INTO users (id, email, password_hash, created_at) VALUES ({SQL_PLACEHOLDER}, {SQL_PLACEHOLDER}, {SQL_PLACEHOLDER}, {SQL_PLACEHOLDER})",
             (user_id, email, password_hash, now),
         )
-        if existing_users == 0:
-            connection.execute(
-                f"UPDATE conversations SET user_id = {SQL_PLACEHOLDER} WHERE user_id IS NULL",
-                (user_id,),
-            )
+        # Legacy conversations remain unassigned until an explicit owner migration is added.
         row = connection.execute(
             f"SELECT id, email FROM users WHERE id = {SQL_PLACEHOLDER}", (user_id,)
         ).fetchone()
