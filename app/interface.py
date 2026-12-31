@@ -51,7 +51,7 @@ def refresh_history(history_column, messages, active_chat_id, page):
                         text=conversation["title"][:24],
                         expand=True,
                         on_click=lambda e, cid=conversation["id"]: load_chat(
-                            cid, messages, active_chat_id, history_column, page
+                            cid, messages, messages_column, active_chat_id, history_column, page
                         ),
                     ),
                     ft.IconButton(
@@ -78,14 +78,14 @@ def persist_active(messages, active_chat_id):
         active_chat_id[0] = save_messages(active_chat_id[0], title, messages)
 
 
-def load_chat(conversation_id, messages, active_chat_id, history_column, page):
-    persist_active(messages, active_chat_id)
+def load_chat(conversation_id, messages, messages_column, active_chat_id, history_column, page):
+    if active_chat_id[0] != conversation_id:
+        persist_active(messages, active_chat_id)
     messages.clear()
     messages.extend(get_messages(conversation_id))
     active_chat_id[0] = conversation_id
-    page.session.store.set("active_chat_id", conversation_id)
-    page.update()
-    # The message column is attached to the page and refreshed by the caller.
+    render_messages(messages, messages_column)
+    refresh_history(history_column, messages, active_chat_id, page)
 
 
 def remove_chat(conversation_id, messages, active_chat_id, history_column, page):
@@ -93,7 +93,6 @@ def remove_chat(conversation_id, messages, active_chat_id, history_column, page)
     if active_chat_id[0] == conversation_id:
         messages.clear()
         active_chat_id[0] = None
-        page.session.store.remove("active_chat_id")
     refresh_history(history_column, messages, active_chat_id, page)
     page.update()
 
