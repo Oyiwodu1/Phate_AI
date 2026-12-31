@@ -46,7 +46,20 @@ async def get_response(messages):
         if "authentication" in message or "api key" in message or "401" in message:
             raise RuntimeError("OpenAI rejected the API key. Check that the key in .env is correct.") from None
         if "rate limit" in message or "429" in message:
-            raise RuntimeError("The API rate limit was reached. Please wait a little and try again.") from None
+            error_code = getattr(exc, "code", None)
+            error_body = getattr(exc, "body", None)
+            if isinstance(error_body, dict):
+                error_details = error_body.get("error", error_body)
+                if isinstance(error_details, dict):
+                    error_code = error_code or error_details.get("code")
+            if error_code in {"insufficient_quota", "billing_hard_limit_reached"} or "insufficient_quota" in message or "quota" in message or "billing" in message:
+                raise RuntimeError(
+                    "Your OpenAI API usage limit or billing allowance has been reached. "
+                    "Check API billing and usage limits in your OpenAI Platform account."
+                ) from None
+            raise RuntimeError(
+                "OpenAI is temporarily rate-limiting requests. Wait a minute and try again."
+            ) from None
         if "connection" in message or "timeout" in message:
             raise RuntimeError("I couldn't connect to the AI service. Check your internet connection and try again.") from None
         raise RuntimeError("The AI service returned an error. Please try again in a moment.") from None
