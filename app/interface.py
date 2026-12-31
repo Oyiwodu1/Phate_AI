@@ -93,6 +93,10 @@ def remove_chat(conversation_id, messages, messages_column, active_chat_id, hist
     if active_chat_id[0] == conversation_id:
         messages.clear()
         active_chat_id[0] = None
+        render_messages(
+            [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
+            messages_column,
+        )
     refresh_history(history_column, messages, messages_column, active_chat_id, page)
     page.update()
 
