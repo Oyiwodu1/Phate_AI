@@ -114,9 +114,7 @@ def main(page: ft.Page):
         user_email = user["email"]
         messages = []
         active_chat_id = [None]
-        sidebar_open = [(page.width or 900) >= 760]
         active_view = ["chat"]
-        is_mobile = [False]
 
         history_column = ft.Column(controls=[], spacing=4, scroll=ft.ScrollMode.AUTO, expand=True)
         messages_column = ft.Column(
@@ -216,8 +214,6 @@ def main(page: ft.Page):
             messages.append({"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"})
             render_messages()
             refresh_history()
-            if is_mobile[0]:
-                sidebar_open[0] = False
             render_layout()
 
         message_input = ft.TextField(
@@ -279,52 +275,68 @@ def main(page: ft.Page):
 
         def show_settings(e=None):
             active_view[0] = "settings"
-            if is_mobile[0]:
-                sidebar_open[0] = False
             render_layout()
 
         def logout(e=None):
             persist_active()
             show_auth()
 
+        async def start_new_chat_from_drawer(e=None):
+            await page.close_drawer()
+            start_new_chat()
+
+        async def show_settings_from_drawer(e=None):
+            await page.close_drawer()
+            show_settings()
+
+        async def logout_from_drawer(e=None):
+            await page.close_drawer()
+            logout()
+
         def build_sidebar():
-            close_control = ft.IconButton(
-                icon=ft.Icons.CLOSE if is_mobile[0] else ft.Icons.MENU_OPEN,
-                tooltip="Close sidebar",
-                icon_color="#F5EEE5",
-                on_click=lambda e: toggle_sidebar(),
-            )
-            return ft.Container(
-                width=270,
-                bgcolor="#302723",
-                padding=16,
-                border_radius=16,
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
+            return ft.NavigationDrawer(
+                controls=[
+                    ft.Container(height=12),
+                    ft.Container(
+                        content=ft.Row(
                             controls=[
+                                ft.Icon(ft.Icons.GRAPHIC_EQ, color="#FFF1A6", size=28),
                                 ft.Text("Echo", size=26, weight=ft.FontWeight.BOLD, color="#FFF1A6"),
-                                ft.Container(expand=True),
-                                close_control,
-                            ]
+                            ],
+                            spacing=10,
                         ),
-                        ft.Button(
+                        padding=ft.Padding(left=18, right=18, top=8, bottom=12),
+                    ),
+                    ft.Container(
+                        content=ft.Button(
                             content="+  New chat",
                             bgcolor="#6B352A",
                             color="#FFF1A6",
-                            on_click=start_new_chat,
+                            on_click=start_new_chat_from_drawer,
                         ),
-                        ft.Text("YOUR CHATS", size=11, color="#D9C6B5", weight=ft.FontWeight.BOLD),
-                        history_column,
-                        ft.Container(expand=True),
-                        ft.Divider(color="#51403A"),
-                        ft.TextButton(
+                        padding=ft.Padding(left=16, right=16, top=4, bottom=8),
+                    ),
+                    ft.Container(
+                        content=ft.Text("YOUR CHATS", size=11, color="#D9C6B5", weight=ft.FontWeight.BOLD),
+                        padding=ft.Padding(left=20, right=16, top=8, bottom=4),
+                    ),
+                    ft.Container(
+                        content=history_column,
+                        padding=ft.Padding(left=12, right=12, top=0, bottom=8),
+                        expand=True,
+                    ),
+                    ft.Divider(color="#51403A"),
+                    ft.Container(
+                        content=ft.TextButton(
                             content="Settings",
                             icon=ft.Icons.SETTINGS_OUTLINED,
                             style=ft.ButtonStyle(color="#F5EEE5"),
-                            on_click=show_settings,
+                            on_click=show_settings_from_drawer,
                         ),
-                        ft.Row(
+                        padding=ft.Padding(left=12, right=12),
+                    ),
+                    ft.Container(
+                        content=ft.Row(
                             controls=[
                                 ft.Icon(ft.Icons.ACCOUNT_CIRCLE_OUTLINED, color="#FFF1A6"),
                                 ft.Column(
@@ -339,14 +351,15 @@ def main(page: ft.Page):
                                     icon=ft.Icons.LOGOUT,
                                     tooltip="Log out",
                                     icon_color="#D9C6B5",
-                                    on_click=logout,
+                                    on_click=logout_from_drawer,
                                 ),
                             ]
                         ),
-                    ],
-                    expand=True,
-                    spacing=12,
-                ),
+                        padding=ft.Padding(left=16, right=12, top=8, bottom=16),
+                    ),
+                ],
+                bgcolor="#302723",
+                on_dismiss=lambda e: None,
             )
 
         def build_chat_view():
@@ -434,31 +447,14 @@ def main(page: ft.Page):
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             )
 
-        def toggle_sidebar():
-            sidebar_open[0] = not sidebar_open[0]
-            render_layout()
+        async def toggle_sidebar():
+            await page.show_drawer()
 
         def render_layout(e=None):
-            is_mobile[0] = (page.width or 900) < 760
             page.controls.clear()
+            page.drawer = build_sidebar()
             content_view = build_settings_view() if active_view[0] == "settings" else build_chat_view()
-            if is_mobile[0]:
-                if sidebar_open[0]:
-                    page.add(build_sidebar())
-                else:
-                    page.add(content_view)
-            else:
-                controls = []
-                if sidebar_open[0]:
-                    controls.append(build_sidebar())
-                controls.append(content_view)
-                page.add(
-                    ft.Row(
-                        controls=controls,
-                        expand=True,
-                        vertical_alignment=ft.CrossAxisAlignment.STRETCH,
-                    )
-                )
+            page.add(content_view)
             page.update()
 
         page.on_resized = render_layout
