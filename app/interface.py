@@ -116,7 +116,7 @@ def main(page: ft.Page):
         user_email = user["email"]
         messages = []
         active_chat_id = [None]
-        sidebar_open = [True]
+        sidebar_open = [(page.width or 900) >= 760]
         active_view = ["chat"]
         is_mobile = [False]
 
