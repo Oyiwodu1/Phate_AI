@@ -1,12 +1,14 @@
-"""Local SQLite storage for Echo conversations."""
+"""SQLite storage for Echo conversations."""
 
 import json
+import os
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+# Render persistent disks can be mounted at /var/data. Locally, Echo uses ./data.
+DATA_DIR = Path(os.getenv("ECHO_DATA_DIR", Path(__file__).resolve().parents[1] / "data"))
 DATABASE_PATH = DATA_DIR / "echo.db"
 
 
