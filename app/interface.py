@@ -93,7 +93,7 @@ def remove_chat(conversation_id, messages, messages_column, active_chat_id, hist
     if active_chat_id[0] == conversation_id:
         messages.clear()
         active_chat_id[0] = None
-    refresh_history(history_column, messages, active_chat_id, page)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
     page.update()
 
 
@@ -119,7 +119,7 @@ async def send_message(
     messages.append({"role": "assistant", "content": answer})
     display_message(answer, "assistant", messages_column)
     persist_active(messages, active_chat_id)
-    refresh_history(history_column, messages, active_chat_id, page)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
     send_button.disabled = False
     message_input.focus()
     page.update()
@@ -133,7 +133,7 @@ def start_new_chat(messages, messages_column, active_chat_id, history_column, pa
         [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
         messages_column,
     )
-    refresh_history(history_column, messages, active_chat_id, page)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
 
 
 def main(page: ft.Page):
@@ -253,7 +253,7 @@ def main(page: ft.Page):
     )
 
     # Restore saved conversations in the sidebar when Echo starts.
-    refresh_history(history_column, messages, active_chat_id, page)
+    refresh_history(history_column, messages, messages_column, active_chat_id, page)
     render_messages(
         [{"role": "assistant", "content": "Hello! I'm Echo. How can I help you?"}],
         messages_column,
